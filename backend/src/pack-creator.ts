@@ -2,9 +2,9 @@
 // creators sign publication/catalog/funding transactions in their browser.
 import { mkdir, readFile, writeFile, rename, realpath, rm } from "node:fs/promises";
 import path from "node:path";
-import { randomUUID, createHash } from "node:crypto";
+import { randomUUID } from "node:crypto";
 import { PublicKey, SystemProgram } from "@solana/web3.js";
-import { createPackCreatorAuthApi } from "./pack-auth.ts";
+import { createPackCreatorAuthApi, httpFault as fault, sha256Hex as hash } from "./pack-auth.ts";
 import { validateRenderableKit } from "../../extensions/trait-packs/service/kit-cache.mjs";
 import { prepareRenderKit } from "../../extensions/trait-packs/creator/kit.mjs";
 import { publishRenderKit } from "../../extensions/trait-packs/creator/publish.mjs";
@@ -23,10 +23,6 @@ const MAX_REQUEST = 32_000_000,
   MAX_IMAGE = 20_000_000,
   MAX_FILES = 11_000,
   MAX_BYTES = 512_000_000;
-const hash = (value: Uint8Array | string) =>
-  createHash("sha256").update(value).digest("hex");
-const fault = (message: string, status = 400) =>
-  Object.assign(Error(message), { status });
 const object = (value: any, keys: string[]) => {
   if (
     !value ||

@@ -159,17 +159,6 @@ export function createPackJobStore(db: Database, now = Date.now) {
   };
 }
 
-export type PackMarket = {
-  connection: any;
-  expectedGenesis: string;
-  // Must validate program ownership, registry, provider/network treasury and
-  // contextual slots before handing state to the bounded decision function.
-  readState(minContextSlot?: number): Promise<any>;
-  // Build/simulate/sign only the selected task using the existing operator key.
-  // Never broadcast here. Return signed bytes; no secret key fields are accepted.
-  buildSigned(task: Task, state: any): Promise<Checkpoint>;
-};
-
 // Explicitly configured markets only, at most one action each. The existing
 // backend's job scheduler calls this; it creates no interval or public service.
 export async function runPackJobs({
@@ -180,12 +169,22 @@ export async function runPackJobs({
   limit = 8,
 }: {
   store: ReturnType<typeof createPackJobStore>;
-  markets: Map<string, PackMarket>;
+  markets: Map<
+    string,
+    {
+      connection: any;
+      expectedGenesis: string;
+      // Must validate program ownership, registry, provider/network treasury and
+      // contextual slots before handing state to the bounded decision function.
+      readState(minContextSlot?: number): Promise<any>;
+      // Build/simulate/sign only the selected task using the existing operator key.
+      // Never broadcast here. Return signed bytes; no secret key fields are accepted.
+      buildSigned(task: Task, state: any): Promise<Checkpoint>;
+    }
+  >;
   workerId: string;
   leaseMs?: number;
   limit?: number;
-  balance?: number;
-  slot?: number;
 }) {
   if (!Number.isInteger(limit) || limit < 1 || limit > 32)
     throw Error("Invalid pack job batch limit");

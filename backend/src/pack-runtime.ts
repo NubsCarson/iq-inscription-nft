@@ -1,7 +1,6 @@
 // Optional native runtime over the incumbent NFT database/SDK readers. It is
 // constructed only from an explicit, operator-reviewed deployment config.
 import path from "node:path";
-import { createHash } from "node:crypto";
 import { Connection, PublicKey } from "@solana/web3.js";
 import { createUmi } from "@metaplex-foundation/umi-bundle-defaults";
 import { publicKey as umiKey } from "@metaplex-foundation/umi";
@@ -9,6 +8,7 @@ import * as core from "@metaplex-foundation/mpl-core";
 import { reader as iqReader, getRpcUrl } from "@iqlabs-official/solana-sdk";
 import nftIdl from "../../target/idl/iq_inscription_nft.json";
 import bs58 from "bs58";
+import { sha256Hex as hash } from "./pack-auth.ts";
 import { createPackCreator } from "./pack-creator.ts";
 import { createPackJobStore, runPackJobs } from "./pack-jobs.ts";
 import { createPackWindowApi } from "./pack-window.ts";
@@ -29,7 +29,6 @@ import { createPublishedKitRenderer } from "../../extensions/trait-packs/service
 
 const CORE = new PublicKey("CoREENxT6tW1HoK8ypY1SxRMZTcVPm7R94rH4PZNhX7d");
 const CODE_IN = new PublicKey("9KLLchQVJpGkw4jPuUmnvqESdR7mtNCYr3qS4iQLabs");
-const hash = (bytes: any) => createHash("sha256").update(bytes).digest("hex");
 
 export async function createPackRuntime(options: {
   db: any;

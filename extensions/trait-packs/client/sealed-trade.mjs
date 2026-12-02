@@ -10,7 +10,7 @@ function pubkey(value, label) {
 }
 
 function positiveAmount(value, label) {
-  const n = typeof value === "bigint" ? Number(value) : Number(value);
+  const n = Number(value);
   if (!Number.isSafeInteger(n) || n <= 0) {
     throw Error(`${label} must be a positive integer base-unit amount`);
   }

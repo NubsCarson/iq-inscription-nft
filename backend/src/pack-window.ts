@@ -1,14 +1,11 @@
-import { createHash, randomBytes } from "node:crypto";
+import { randomBytes } from "node:crypto";
 import { PublicKey } from "@solana/web3.js";
 import nacl from "tweetnacl";
 import bs58 from "bs58";
 import { packWindowMessage } from "../../extensions/trait-packs/client/window-message.mjs";
+import { httpFault as fault, sha256Hex as digest } from "./pack-auth.ts";
 import { createPackJobStore } from "./pack-jobs.ts";
 
-const fault = (message: string, status = 400) =>
-  Object.assign(Error(message), { status });
-const digest = (message: string) =>
-  createHash("sha256").update(message).digest("hex");
 const key = (value: any) => {
   try {
     if (typeof value !== "string") throw Error();

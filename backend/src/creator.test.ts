@@ -1,4 +1,4 @@
-import { afterAll, expect, test } from "bun:test";
+import { afterAll, expect, mock, spyOn, test } from "bun:test";
 import { mkdtempSync, writeFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -8,6 +8,7 @@ import { Keypair } from "@solana/web3.js";
 const dir = mkdtempSync(join(tmpdir(), "nft-creator-test-"));
 process.env.DB_PATH = join(dir, "test.sqlite");
 process.env.REGISTRAR_KEYPAIR = join(dir, "registrar.json");
+process.env.ARWEAVE_KEYPAIR = process.env.REGISTRAR_KEYPAIR;
 writeFileSync(process.env.REGISTRAR_KEYPAIR, JSON.stringify(Array.from(Keypair.generate().secretKey)));
 const { db } = await import("./db.ts");
 const { recordCollection, stageCollection } = await import("./creator.ts");
@@ -84,4 +85,71 @@ test("collections list by latest activity, launch or mint", () => {
   } finally {
     db.run("DELETE FROM item"); db.run("DELETE FROM collection");
   }
+});
+
+test("Irys devnet follows only the expected immutable CDN path", async () => {
+  const { readArweaveImage } = await import("./arweave.ts");
+  const preconnect = globalThis.fetch.preconnect;
+  const fetching = spyOn(globalThis, "fetch"),
+    id = "A".repeat(43),
+    host = "a".repeat(52) + ".devnet-1.datasprite-cdn.com";
+  let calls = 0;
+  try {
+    fetching.mockImplementation(Object.assign(async () => ++calls === 1
+      ? new Response(null, { status: 307, headers: { location: `https://${host}/${id}/` } })
+      : new Response("fixture"), { preconnect }));
+    expect((await readArweaveImage(id)).toString()).toBe("fixture");
+    expect(calls).toBe(2);
+    for (const location of [
+      `http://${host}/${id}/`,
+      `https://evil.invalid/${id}/`,
+      `https://${host}/wrong/`,
+      `https://${host}/${id}/?url=evil`,
+    ]) {
+      calls = 0;
+      fetching.mockImplementation(Object.assign(async () => {
+        calls++;
+        return new Response(null, { status: 307, headers: { location } });
+      }, { preconnect }));
+      await expect(readArweaveImage(id)).rejects.toThrow("Unexpected Irys devnet redirect");
+      expect(calls).toBe(1);
+    }
+  } finally { fetching.mockRestore(); }
+});
+
+test("concurrent Irys uploads reserve funds and release reservations after failure", async () => {
+  const { default: BigNumber } = await import("bignumber.js");
+  let balance = new BigNumber(0), funds = 0, starts = 0, failNext = false;
+  let releaseBatch!: () => void;
+  const batch = new Promise<void>((resolve) => { releaseBatch = resolve; });
+  const irys = {
+    getPrice: async () => new BigNumber(10),
+    getLoadedBalance: async () => balance,
+    fund: async (amount: InstanceType<typeof BigNumber>) => {
+      funds++; balance = balance.plus(amount);
+    },
+    upload: async () => {
+      const n = ++starts;
+      if (n === 4) releaseBatch();
+      if (n <= 4) await batch;
+      if (failNext) { failNext = false; throw Error("upload failed"); }
+      expect(balance.isGreaterThanOrEqualTo(10)).toBe(true);
+      balance = balance.minus(10);
+      return { id: "test-receipt" };
+    },
+  };
+  const builder = {
+    withWallet() { return this; }, withRpc() { return this; }, devnet() { return this; },
+    build: async () => irys,
+  };
+  mock.module("@irys/upload", () => ({ Uploader: () => builder }));
+  const { uploadToArweave } = await import("./arweave.ts");
+  await Promise.all(Array.from({ length: 4 }, () => uploadToArweave(Buffer.from("test"), "image/png")));
+  expect(funds).toBe(2);
+  expect(balance.toString()).toBe("20");
+  failNext = true;
+  await expect(uploadToArweave(Buffer.from("test"), "image/png")).rejects.toThrow("upload failed");
+  await uploadToArweave(Buffer.from("test"), "image/png");
+  expect(funds).toBe(2);
+  expect(balance.toString()).toBe("10");
 });

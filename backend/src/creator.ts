@@ -8,7 +8,7 @@
 //   recordCollection - the backend DB rows, after the tx has landed.
 // The shuffle seed is generated and kept here, never handed to the browser; only
 // its commit (sha256) goes into the manifest and on-chain.
-import { createHash, randomBytes } from "node:crypto";
+import { randomBytes } from "node:crypto";
 import { Transaction, SystemProgram, type Connection, type PublicKey } from "@solana/web3.js";
 import { createUmi } from "@metaplex-foundation/umi-bundle-defaults";
 import { publicKey as umiPk, createNoopSigner } from "@metaplex-foundation/umi";
@@ -21,8 +21,8 @@ import { db, nowSec } from "./db.ts";
 import { program, registryOf, collectionAuthOf, PLATFORM_TREASURY } from "./program.ts";
 import { uploadToArweave } from "./arweave.ts";
 import { assetUri } from "./metadata.ts";
-
-const sha256 = (b: Buffer | string) => createHash("sha256").update(b).digest("hex");
+import { buildManifest, sha256, validateItemIndices, type ManifestItem } from "./manifest.ts";
+export { validateItemIndices } from "./manifest.ts";
 
 // The creator deploy fee (covers the backend-fronted Arweave upload + margin),
 // paid to the platform treasury inside the deploy tx. Shown to the creator before
@@ -40,7 +40,7 @@ export type DeploySpec = {
   sequential: boolean;
 };
 export type StageItem = { index: number; name: string; bytes: Buffer; mime: string; template: Record<string, unknown> };
-export type ManifestItem = { index: number; name: string; image_sha256: string; image_mime: string; meta_sha256: string; arweave_id: string };
+export type { ManifestItem } from "./manifest.ts";
 export type Staged = {
   seed: Buffer;
   shuffleCommit: string;
@@ -52,16 +52,6 @@ export type Staged = {
 };
 
 // The allocator and on-chain bitmap address exactly 1..itemCount.
-export function validateItemIndices(items: { index: number }[]): void {
-  const seen = new Set<number>();
-  for (const { index } of items) {
-    if (!Number.isInteger(index) || index < 1 || index > items.length || seen.has(index)) {
-      throw new Error(`item indices must be unique integers from 1 to ${items.length}`);
-    }
-    seen.add(index);
-  }
-}
-
 // Upload each image to Arweave, build the manifest + collection.json. `single`
 // (itemCount 0) skips Arweave and leaves the manifest empty (no items, no sig).
 export async function stageCollection(spec: DeploySpec, items: StageItem[]): Promise<Staged> {
@@ -72,14 +62,12 @@ export async function stageCollection(spec: DeploySpec, items: StageItem[]): Pro
     const templateJson = JSON.stringify(it.template);
     manifestItems.push({ index: it.index, name: it.name, image_sha256: sha256(it.bytes), image_mime: it.mime, meta_sha256: sha256(templateJson), arweave_id });
   }
-  const seed = randomBytes(32);
-  const shuffleCommit = sha256(seed);
-  const manifestJson = JSON.stringify({ std: "iqnft-0.1", slug: spec.slug, name: spec.name, shuffle_commit: shuffleCommit, items: manifestItems });
+  const { seed, shuffleCommit, manifestHash, manifestJson } = buildManifest(spec, manifestItems, randomBytes(32));
   // Default collection image = the first item (used when the creator uploads no
   // logo, and by the CLI). buildCollectionJson rebuilds it when a logo exists.
   const fallbackImage = manifestItems.length ? `${config.arweaveGateway}/${manifestItems[0].arweave_id}` : "";
   const collectionJson = buildCollectionJson(spec, fallbackImage, "");
-  return { seed, shuffleCommit, manifestHash: sha256(manifestJson), manifestJson, collectionJson, manifestItems, itemCount: items.length };
+  return { seed, shuffleCommit, manifestHash, manifestJson, collectionJson, manifestItems, itemCount: items.length };
 }
 
 // The collection metadata JSON (the Core collection's uri points here, so
@@ -178,7 +166,7 @@ export function recordCollection(args: {
   registry: PublicKey;
   creatorPubkey: PublicKey;
   staged: Staged;
-  items: StageItem[];
+  items: { index: number; name: string; template: Record<string, unknown> }[];
   manifestSig: string;
   metaSig: string;
   logoSig?: string | null;

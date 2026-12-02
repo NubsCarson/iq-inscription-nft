@@ -4,6 +4,7 @@
   "type": "module",
   "scripts": {
     "test": "tsx tests/registry.test.ts",
+    "typecheck": "tsc --noEmit",
     "backend": "bun run backend/src/server.ts",
     "backend:dev": "bun run --watch backend/src/server.ts"
   },
@@ -31,5 +32,9 @@
     "@metaplex-foundation/umi-downloader-http": "1.0.0",
     "@metaplex-foundation/umi-serializer-data-view": "1.0.0",
     "@metaplex-foundation/umi-web3js-adapters": "1.0.0"
+  },
+  "devDependencies": {
+    "@types/node": "22.20.0",
+    "bun-types": "1.3.14"
   }
 }

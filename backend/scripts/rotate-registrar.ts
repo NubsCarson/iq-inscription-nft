@@ -12,6 +12,7 @@ import { Connection, Keypair, PublicKey } from "@solana/web3.js";
 import * as anchor from "@coral-xyz/anchor";
 import { config, idl } from "../src/config.ts";
 import { db } from "../src/db.ts";
+import { fetchRegistry } from "../src/program.ts";
 
 const { values: a } = parseArgs({ options: { new: { type: "string" }, admin: { type: "string" } } });
 if (!a.new || !a.admin) throw new Error("--new <pubkey> and --admin <keypair> required");
@@ -26,10 +27,10 @@ const rows = db.query<{ slug: string; registry: string }, []>("SELECT slug, regi
 console.log(`admin ${admin.publicKey.toBase58()} -> new registrar ${newRegistrar.toBase58()}`);
 for (const r of rows) {
   const registry = new PublicKey(r.registry);
-  const before = (await program.account.registry.fetch(registry)).registrar as PublicKey;
+  const before = new PublicKey((await fetchRegistry(registry)).registrar);
   if (before.equals(newRegistrar)) { console.log(`  ${r.slug}: already ${newRegistrar.toBase58().slice(0, 8)}, skip`); continue; }
   const sig = await program.methods.rotateRegistrar(newRegistrar).accounts({ admin: admin.publicKey, registry }).rpc();
-  const after = (await program.account.registry.fetch(registry)).registrar as PublicKey;
+  const after = new PublicKey((await fetchRegistry(registry)).registrar);
   console.log(`  ${r.slug}: ${before.toBase58().slice(0, 8)} -> ${after.toBase58().slice(0, 8)}  ${after.equals(newRegistrar) ? "OK" : "MISMATCH"}  (${sig.slice(0, 8)})`);
 }
 console.log("done");

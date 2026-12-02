@@ -123,8 +123,12 @@ export type OnChainRegistry = {
 };
 
 export async function fetchRegistry(registry: PublicKey): Promise<OnChainRegistry> {
-  const r = (await program.account.registry.fetchNullable(registry, "confirmed")) as any;
-  if (!r) throw new Error(`registry ${registry.toBase58()} not found on chain`);
+  // The IDL is loaded at runtime, so there is no generated account namespace
+  // type. Use Anchor's same discriminator-checking decoder without an any cast.
+  const account = await connection.getAccountInfo(registry, "confirmed");
+  if (!account) throw new Error(`registry ${registry.toBase58()} not found on chain`);
+  if (!account.owner.equals(program.programId)) throw new Error("registry has the wrong program owner");
+  const r = program.coder.accounts.decode("registry", account.data);
   return {
     minted: r.minted as number,
     maxSupply: r.maxSupply as number,

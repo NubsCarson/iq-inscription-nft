@@ -650,9 +650,20 @@ app.get("/market", (c) => {
 // not choose; a `currency` it sends is only checked against the collection's.
 // A stock collection the caller may not see (geo.ts) has no market either.
 const slotSlug = db.query<{ slug: string }, [string]>("SELECT slug FROM slot WHERE asset = ?");
+const collectionByCore = db.query<CollectionRow, [string]>("SELECT * FROM collection WHERE core_collection = ?");
 function tradeCurrency(c: Context, asset: string, asked: unknown): { currency: string; collection: string } | { error: string; code: 400 | 404 } {
   const slot = slotSlug.get(asset);
-  const col = slot && colFor(c, slot.slug);
+  let col = slot ? colFor(c, slot.slug) : null;
+  if (!col && packRuntime) {
+    // Verified sealed packs inherit their parent collection's currency and
+    // geo-fence and reuse backend/src/tensor-trade.ts (buildListTx/buildBuyTx/buildDelistTx)
+    // for multi-currency and broker-fee support without a duplicate Tensor SDK.
+    const parentCollection = packRuntime.sealedCollectionForAsset(asset);
+    if (parentCollection) {
+      const candidate = collectionByCore.get(parentCollection);
+      col = candidate && visible(c, candidate) ? candidate : null;
+    }
+  }
   if (!col) return { error: "not a minted item in this registry", code: 404 };
   const currency = col.currency_mint ?? "SOL";
   if (typeof asked === "string" && asked && (isSol(asked) ? "SOL" : asked) !== currency) return { error: `${col.name} trades in ${currencyInfo(col.currency_mint).symbol} only`, code: 400 };

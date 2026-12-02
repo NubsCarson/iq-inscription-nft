@@ -1,4 +1,4 @@
-# Optional packs client — review draft
+# Optional packs client - review draft
 
 This client contains holder operations, not fixture signers, program administration or an oracle operator. Install its pinned dependencies with `npm ci`, run `npm test`, and build the browser entry with `npm run build`.
 

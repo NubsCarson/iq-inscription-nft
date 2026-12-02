@@ -113,7 +113,7 @@ test("unverified notifications cannot enter the index and request sizes are boun
     const index = createSealedPackIndex(f.options);
     await expect(
       index.notify(Array(25).fill(f.asset.toBase58())),
-    ).rejects.toThrow(/1–24/);
+    ).rejects.toThrow(/1-24/);
     f.receipt[48] ^= 1;
     await expect(index.notify([f.asset.toBase58()])).rejects.toThrow(
       /identity/,

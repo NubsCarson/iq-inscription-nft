@@ -20,7 +20,10 @@ import {
 import {
   createPackPageStateReader,
 } from "../../extensions/trait-packs/service/pack-state.mjs";
-import {createSealedPackIndex} from "../../extensions/trait-packs/service/sealed-state.mjs";
+import {
+  createSealedPackIndex,
+  lookupSealedCollection,
+} from "../../extensions/trait-packs/service/sealed-state.mjs";
 import { createOutfitView } from "../../extensions/trait-packs/service/outfit-view.mjs";
 import { createPublishedKitRenderer } from "../../extensions/trait-packs/service/kit-cache.mjs";
 
@@ -651,6 +654,11 @@ export async function createPackRuntime(options: {
       return asset?.updateAuthority?.type === "Collection"
         ? (views.get(asset.updateAuthority.address) ?? null)
         : null;
+    },
+    sealedCollectionForAsset(address: string) {
+      if (!sealed.size) return null;
+      const parent = lookupSealedCollection(db, program, address);
+      return parent && sealed.has(parent) ? parent : null;
     },
     async stop() {
       stopped = true;

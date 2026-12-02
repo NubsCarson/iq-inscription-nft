@@ -1,4 +1,4 @@
-# Derived outfit view — local integration candidate
+# Derived outfit view - local integration candidate
 
 This is a read-only adapter for the existing gateway/router. It does not replace immutable `/token-meta/{M}`, `/img/{C}` or `/data/{signature}` responses. An opted-in NFT points at `/wardrobe/metadata/{asset}`; the original IQ M signature remains in its Core Attributes and derived metadata.
 

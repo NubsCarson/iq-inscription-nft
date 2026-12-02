@@ -1,6 +1,6 @@
-# Optional trait packs — discussion candidate
+# Optional trait packs - discussion candidate
 
-This extension is independent of ordinary collection minting. It is not enabled by default and must not be deployed as part of an existing NFT backend rollout.
+This extension is independent of ordinary collection minting. It is gated off by default (`TRAIT_PACKS_ENABLED=false`) and must not be deployed as part of an existing NFT backend rollout.
 
 - `program`: separate paid-pack program, epoch/provider/refund/claim flow and Core trait custody. The legacy `nubbies_paid_v6` crate name and ABI magic are retained to keep existing source/binary receipts addressable; the added outfit assertion is opcode 25.
 - `client`: reusable instruction builders, Wallet Standard session/sender, direct-trade payments and bounded account reader. It accepts the app's existing wallet registry and explicit chain. It contains no fixture signer or personal wallet key.

@@ -6,7 +6,7 @@ import { addresses, account, instruction, encodeDefinitions, readPool, u64, pack
 // Validate before creating an irreversible header. Names are bounded by UTF-8
 // bytes and dependency chains must be expressible by the deployed program.
 export function validateTraitRules(definitions) {
-  if (!Array.isArray(definitions) || definitions.length < 1 || definitions.length > 16) throw Error('A pack catalog supports 1–16 traits');
+  if (!Array.isArray(definitions) || definitions.length < 1 || definitions.length > 16) throw Error('A pack catalog supports 1-16 traits');
   let total=0;
   for (const [id,definition] of definitions.entries()) {
     if (definition.id!==id || !Number.isInteger(definition.slot) || definition.slot<0 || definition.slot>5 || !Number.isInteger(definition.bodyMask) || definition.bodyMask<1 || definition.bodyMask>255) throw Error('Invalid trait id, slot or body compatibility');
@@ -14,7 +14,7 @@ export function validateTraitRules(definitions) {
     if (!Number.isInteger(definition.supply) || definition.supply<0 || definition.supply>1_000_000) throw Error('Invalid trait supply');
     total+=definition.supply;
   }
-  if(total<4 || total>1_000_000)throw Error('The pool needs 4–1,000,000 traits');
+  if(total<4 || total>1_000_000)throw Error('The pool needs 4-1,000,000 traits');
   for(const definition of definitions){
     const slots=new Set();let cursor=definition;
     for(let depth=0;depth<=definitions.length;depth++){

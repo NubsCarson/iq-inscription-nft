@@ -116,4 +116,8 @@ export const config = {
   // when the switch above is on; see geo.ts. The default is the United States
   // plus the comprehensively sanctioned countries, pending the lawyer's list.
   stockBlockedCountries: new Set(env("STOCK_BLOCKED_COUNTRIES", "US,CU,IR,KP,SY").toUpperCase().split(",").map((s) => s.trim()).filter(Boolean)),
+
+  // Optional trait packs and wardrobe runtime. OFF by default so existing
+  // collections see zero behavioral change unless explicitly opted in.
+  traitPacksEnabled: env("TRAIT_PACKS_ENABLED", "false") === "true",
 };

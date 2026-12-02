@@ -1,4 +1,4 @@
-# Optional sealed trait packs — local readiness
+# Optional sealed trait packs - local readiness
 
 Local review, November 5, 2026. Backend draft #6 is at `219d421` and paired frontend draft #15 is at `1d63fe1`. The local follow-up adds startup, image packaging and provider funding checks for the optional feature.
 

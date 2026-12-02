@@ -6,6 +6,19 @@ import {
 } from "../client/sealed.mjs";
 import { readPool, readEpoch, addresses, packCharge } from "../client/protocol.mjs";
 
+export function lookupSealedCollection(db, program, asset) {
+  try {
+    const row = db
+      .query(
+        "SELECT c.collection FROM sealed_pack_index i JOIN sealed_pack_collection c ON c.program=i.program AND c.pool=i.pool WHERE i.program=?1 AND i.asset=?2 LIMIT 1",
+      )
+      .get(new PublicKey(program).toBase58(), new PublicKey(asset).toBase58());
+    return row?.collection ?? null;
+  } catch {
+    return null;
+  }
+}
+
 // Confirmed on-chain receipts are the authority. SQLite is only a bounded,
 // restart-safe discovery index populated after writes, never an ownership ledger.
 export function createSealedPackIndex(options) {
@@ -41,7 +54,8 @@ function createReleaseIndex({
   // Keep the original release index namespace and isolate later serials.
   const partition = (drop ? keys.release : keys.pool).toBase58();
   db.exec(
-    `CREATE TABLE IF NOT EXISTS sealed_pack_index(program TEXT NOT NULL,pool TEXT NOT NULL,asset TEXT NOT NULL,serial INTEGER NOT NULL,PRIMARY KEY(program,pool,asset),UNIQUE(program,pool,serial));`,
+    `CREATE TABLE IF NOT EXISTS sealed_pack_index(program TEXT NOT NULL,pool TEXT NOT NULL,asset TEXT NOT NULL,serial INTEGER NOT NULL,PRIMARY KEY(program,pool,asset),UNIQUE(program,pool,serial));
+     CREATE TABLE IF NOT EXISTS sealed_pack_collection(program TEXT NOT NULL,pool TEXT NOT NULL,collection TEXT NOT NULL,PRIMARY KEY(program,pool));`,
   );
   let shared = null,
     at = 0;
@@ -84,7 +98,7 @@ function createReleaseIndex({
   }
   async function receipts(assets, slot) {
     if (!Array.isArray(assets) || assets.length < 1 || assets.length > 24)
-      throw Error("Read 1–24 sealed assets per page");
+      throw Error("Read 1-24 sealed assets per page");
     const ids = [...new Set(assets.map((id) => new PublicKey(id).toBase58()))];
     const r = await connection.getMultipleAccountsInfoAndContext(
       ids.map((id) => sealedAddresses(program, collection, id).receipt),
@@ -117,6 +131,9 @@ function createReleaseIndex({
       const t = await terms(),
         r = await receipts(assets, t.slot);
       db.transaction(() => {
+        db.query(
+          "INSERT OR IGNORE INTO sealed_pack_collection(program,pool,collection) VALUES(?1,?2,?3)",
+        ).run(program.toBase58(), partition, collection.toBase58());
         for (const receipt of r.rows) {
           if (receipt.serial >= t.release.minted)
             throw Error("Sealed mint is not confirmed");

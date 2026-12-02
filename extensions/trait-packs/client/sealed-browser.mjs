@@ -6,10 +6,9 @@ export { packPurchaseKey } from "./market.mjs";
 export { requestPackWindow } from "./window.mjs";
 export { verifyPackRandomness } from "./randomness.mjs";
 export {
-  readTensorListings,
-  tensorListingInstruction,
-  tensorCancelInstruction,
-  tensorPurchaseInstructions,
-} from "./tensor-market.mjs";
+  requestSealedListTx,
+  requestSealedBuyTx,
+  requestSealedDelistTx,
+} from "./sealed-trade.mjs";
 
 export { formatSolLamports } from "./protocol.mjs";

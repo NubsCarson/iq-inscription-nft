@@ -7,12 +7,19 @@ import { config } from "./config.ts";
 import { program } from "./program.ts";
 import type { createPackRuntime } from "./pack-runtime.ts";
 
-export async function configuredPackRuntime(): Promise<
-  Omit<Parameters<typeof createPackRuntime>[0], "db"> | undefined
-> {
-  const settingsPath = process.env.PACK_RUNTIME_CONFIG;
+export function isTraitPacksEnabled(
+  env: Record<string, string | undefined> = process.env,
+): boolean {
+  return env.TRAIT_PACKS_ENABLED === "true";
+}
+
+export async function configuredPackRuntime(
+  env: Record<string, string | undefined> = process.env,
+): Promise<Omit<Parameters<typeof createPackRuntime>[0], "db"> | undefined> {
+  if (!isTraitPacksEnabled(env)) return;
+  const settingsPath = env.PACK_RUNTIME_CONFIG;
   if (!settingsPath) return;
-  const operatorPath = process.env.PACK_OPERATOR_KEYPAIR;
+  const operatorPath = env.PACK_OPERATOR_KEYPAIR;
   if (!isAbsolute(settingsPath) || !operatorPath || !isAbsolute(operatorPath))
     throw Error("Pack runtime requires absolute paths for config and operator keypair");
 

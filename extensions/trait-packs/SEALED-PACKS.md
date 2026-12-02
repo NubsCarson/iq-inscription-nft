@@ -1,4 +1,4 @@
-# Transferable sealed packs — optional draft
+# Transferable sealed packs - optional draft
 
 This optional extension is proposed in backend PR #6 and paired frontend PR #15.
 It has not been deployed to devnet/mainnet or independently reviewed.
@@ -22,10 +22,10 @@ It has not been deployed to devnet/mainnet or independently reviewed.
 
 ## Source boundaries
 
-- `program/src/sealed.rs`: release, mint and redeem opcodes 30–32; new account discriminators/seeds isolate this extension.
+- `program/src/sealed.rs`: release, mint and redeem opcodes 30-32; new account discriminators/seeds isolate this extension.
 - `program/src/epoch.rs`: one shared ticket-admission path for direct purchases and validated prepaid redemption. Legacy direct purchases retain the old path; sealed-only pools reject it.
 - `client/sealed.mjs`: canonical sealed account decoders and instruction builders. Wallets should use the existing explicit-chain sender and pending-transaction storage, not server-provided signing keys.
-- `client/tensor-market.mjs`: reused optional venue adapter with pinned SDK dependencies. No live marketplace UI/indexing acceptance is claimed.
+- `client/sealed-trade.mjs` + `backend/src/tensor-trade.ts`: sealed pack resale reuses the live `/market/list`, `/market/buy` and `/market/delist` routes (`buildListTx`, `buildBuyTx`, `buildDelistTx`) instead of bundling a separate Tensor SDK, so sealed packs automatically inherit multi-currency validation, geo-fencing and broker-fee routing (`PLATFORM_TREASURY`).
 - `qa/trait-packs/sealed-preview.*`: loopback-only generated-key QA host and UI. These are not production wallet authentication or a public service. No real keys, source art or public uploads are used.
 
 ## Local proof
@@ -68,6 +68,4 @@ for a budgeted window, then burns the pack without charging another primary
 purchase price. Historical openings use their epoch cursor, and pending reads
 are bounded to two minutes.
 
-Tensor's SDK is in a separate lazy browser bundle. The build keeps IQ's web3 v1
-wallet boundary while allowing Tensor's pinned v2 resolver imports, rather than
-rewriting them with a global alias. Ordinary collections remain unmodified.
+Secondary trading reuses `backend/src/tensor-trade.ts` (`/market/list`, `/market/buy`, `/market/delist`) so the browser bundle stays strictly on IQ's web3 v1 wallet boundary without duplicating Tensor SDK dependencies. Ordinary collections remain unmodified.
